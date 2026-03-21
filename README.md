@@ -19,6 +19,156 @@ cargo run --features wallet
 
 The server connects to a Kaspa node via wRPC and communicates with the MCP client over stdin/stdout.
 
+## Client Configuration
+
+After building, configure your AI app to run the server binary. Below are examples for popular MCP-compatible clients. Adjust the path to where you built the binary.
+
+> [!TIP]
+> If you don't set `KASPA_WRPC_URL`, the server uses the public resolver. For reliability, point it at your own node (e.g. `ws://127.0.0.1:17110`).
+
+### Claude Desktop
+
+Edit `claude_desktop_config.json`:
+- **macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+To enable wallet tools, build with `cargo build --release --features wallet` and use that binary.
+
+### Claude Code (CLI)
+
+Add to your project's `.mcp.json` or global `~/.claude/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+Or add interactively:
+```bash
+claude mcp add kaspa /path/to/mcp4kas -e KASPA_WRPC_URL=ws://127.0.0.1:17110
+```
+
+### Cursor
+
+Open **Settings → MCP** and add a new server, or edit `.cursor/mcp.json` in your project root:
+
+```json
+{
+  "mcpServers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+### Windsurf
+
+Edit `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+### VS Code (Copilot)
+
+Add to your user or workspace `settings.json`:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "kaspa": {
+        "command": "/path/to/mcp4kas",
+        "env": {
+          "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+        }
+      }
+    }
+  }
+}
+```
+
+Or add a `.vscode/mcp.json` file to your project:
+
+```json
+{
+  "servers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+### Continue (VS Code / JetBrains)
+
+Edit `~/.continue/config.yaml`:
+
+```yaml
+mcpServers:
+  - name: kaspa
+    command: /path/to/mcp4kas
+    env:
+      KASPA_WRPC_URL: "ws://127.0.0.1:17110"
+```
+
+### Cline (VS Code)
+
+Open **Cline → MCP Servers → Configure** or edit `cline_mcp_settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "kaspa": {
+      "command": "/path/to/mcp4kas",
+      "env": {
+        "KASPA_WRPC_URL": "ws://127.0.0.1:17110"
+      }
+    }
+  }
+}
+```
+
+> [!NOTE]
+> All clients use stdio transport — no port or URL needed for the MCP connection itself. The `KASPA_WRPC_URL` env var is the Kaspa node endpoint, not the MCP transport.
+
 ## Environment Variables
 
 | Variable | Default | Description |
