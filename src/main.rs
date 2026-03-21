@@ -96,12 +96,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             None
         };
-        let w = kaspa_wallet_core::wallet::Wallet::try_with_wrpc(
-            store,
-            resolver,
-            Some(network_id),
-        )
-        .map_err(|e| format!("Failed to create wallet: {e}"))?;
+        let w = kaspa_wallet_core::wallet::Wallet::try_with_wrpc(store, resolver, Some(network_id))
+            .map_err(|e| format!("Failed to create wallet: {e}"))?;
         let w = Arc::new(w);
         // Connect the wallet's internal RPC client
         if let Some(ref url) = url {
@@ -153,7 +149,9 @@ mod tests {
             WrpcEncoding::Borsh,
             None,
             Some(Resolver::default()),
-            Some(NetworkId::new(kaspa_wrpc_client::prelude::NetworkType::Mainnet)),
+            Some(NetworkId::new(
+                kaspa_wrpc_client::prelude::NetworkType::Mainnet,
+            )),
             None,
         )
         .expect("client construction should not fail");

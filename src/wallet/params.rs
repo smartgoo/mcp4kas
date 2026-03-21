@@ -15,7 +15,9 @@ pub struct WalletCreateParams {
 pub struct WalletOpenParams {
     #[schemars(description = "Password to decrypt the wallet file")]
     pub wallet_secret: String,
-    #[schemars(description = "Optional wallet filename (without extension). Uses default if omitted.")]
+    #[schemars(
+        description = "Optional wallet filename (without extension). Uses default if omitted."
+    )]
     pub filename: Option<String>,
 }
 
@@ -23,7 +25,9 @@ pub struct WalletOpenParams {
 pub struct WalletExportMnemonicParams {
     #[schemars(description = "Wallet encryption password")]
     pub wallet_secret: String,
-    #[schemars(description = "Optional private key data ID (hex). If omitted, exports the first key data. Use accounts_list to see available key data IDs.")]
+    #[schemars(
+        description = "Optional private key data ID (hex). If omitted, exports the first key data. Use accounts_list to see available key data IDs."
+    )]
     pub prv_key_data_id: Option<String>,
 }
 
@@ -91,7 +95,9 @@ pub struct WalletImportParams {
 
 #[derive(Deserialize, JsonSchema)]
 pub struct WalletHintParams {
-    #[schemars(description = "Phishing hint text to display when opening wallet. Omit to clear the hint.")]
+    #[schemars(
+        description = "Phishing hint text to display when opening wallet. Omit to clear the hint."
+    )]
     pub hint: Option<String>,
 }
 
@@ -197,7 +203,9 @@ pub struct MessageSignParams {
     pub account_id: String,
     #[schemars(description = "Wallet encryption password")]
     pub wallet_secret: String,
-    #[schemars(description = "Kaspa address (PubKey type) whose private key will sign the message")]
+    #[schemars(
+        description = "Kaspa address (PubKey type) whose private key will sign the message"
+    )]
     pub address: String,
     #[schemars(description = "Message text to sign")]
     pub message: String,
@@ -327,9 +335,11 @@ mod tests {
         assert!(schema_has_property(&schema, "wallet_secret"));
         assert!(schema_has_property(&schema, "title"));
         assert!(schema_has_property(&schema, "filename"));
-        assert!(schema_property_description(&schema, "wallet_secret")
-            .unwrap()
-            .contains("encrypt"));
+        assert!(
+            schema_property_description(&schema, "wallet_secret")
+                .unwrap()
+                .contains("encrypt")
+        );
     }
 
     #[test]

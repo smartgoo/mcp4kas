@@ -174,7 +174,11 @@ pub(crate) fn parse_address(addr: &str) -> Result<kaspa_rpc_core::RpcAddress, St
 impl KaspaMcpServer {
     #[tool(description = "Get DAG state info including tip hashes, difficulty, and network stats")]
     async fn get_block_dag_info(&self) -> Result<String, String> {
-        let resp = self.client.get_block_dag_info().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_block_dag_info()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -184,8 +188,13 @@ impl KaspaMcpServer {
         Parameters(params): Parameters<GetBalanceByAddressParams>,
     ) -> Result<String, String> {
         let address = parse_address(&params.address)?;
-        let balance = self.client.get_balance_by_address(address).await.map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"balance": balance})).map_err(|e| e.to_string())
+        let balance = self
+            .client
+            .get_balance_by_address(address)
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&serde_json::json!({"balance": balance}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get balances for multiple Kaspa addresses (max 100)")]
@@ -199,11 +208,17 @@ impl KaspaMcpServer {
             .iter()
             .map(|a| parse_address(a))
             .collect::<Result<_, _>>()?;
-        let entries = self.client.get_balances_by_addresses(addresses).await.map_err(|e| e.to_string())?;
+        let entries = self
+            .client
+            .get_balances_by_addresses(addresses)
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&entries).map_err(|e| e.to_string())
     }
 
-    #[tool(description = "Get UTXOs for given Kaspa addresses (requires node with --utxoindex, max 100 addresses)")]
+    #[tool(
+        description = "Get UTXOs for given Kaspa addresses (requires node with --utxoindex, max 100 addresses)"
+    )]
     async fn get_utxos_by_addresses(
         &self,
         Parameters(params): Parameters<GetUtxosByAddressesParams>,
@@ -214,19 +229,33 @@ impl KaspaMcpServer {
             .iter()
             .map(|a| parse_address(a))
             .collect::<Result<_, _>>()?;
-        let entries = self.client.get_utxos_by_addresses(addresses).await.map_err(|e| e.to_string())?;
+        let entries = self
+            .client
+            .get_utxos_by_addresses(addresses)
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&entries).map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get block data by hash")]
-    async fn get_block(&self, Parameters(params): Parameters<GetBlockParams>) -> Result<String, String> {
+    async fn get_block(
+        &self,
+        Parameters(params): Parameters<GetBlockParams>,
+    ) -> Result<String, String> {
         let hash = parse_hash(&params.hash)?;
-        let block = self.client.get_block(hash, params.include_transactions).await.map_err(|e| e.to_string())?;
+        let block = self
+            .client
+            .get_block(hash, params.include_transactions)
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&block).map_err(|e| e.to_string())
     }
 
     #[tool(description = "Fetch multiple blocks starting from a low hash")]
-    async fn get_blocks(&self, Parameters(params): Parameters<GetBlocksParams>) -> Result<String, String> {
+    async fn get_blocks(
+        &self,
+        Parameters(params): Parameters<GetBlocksParams>,
+    ) -> Result<String, String> {
         let low_hash = params.low_hash.as_deref().map(parse_hash).transpose()?;
         let resp = self
             .client
@@ -238,20 +267,33 @@ impl KaspaMcpServer {
 
     #[tool(description = "Get current block count (header count and block count)")]
     async fn get_block_count(&self) -> Result<String, String> {
-        let resp = self.client.get_block_count().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_block_count()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get connected node server info (version, network, sync status)")]
     async fn get_server_info(&self) -> Result<String, String> {
-        let resp = self.client.get_server_info().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_server_info()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get node sync status")]
     async fn get_sync_status(&self) -> Result<String, String> {
-        let is_synced = self.client.get_sync_status().await.map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"is_synced": is_synced})).map_err(|e| e.to_string())
+        let is_synced = self
+            .client
+            .get_sync_status()
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&serde_json::json!({"is_synced": is_synced}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get mempool entries")]
@@ -269,13 +311,22 @@ impl KaspaMcpServer {
 
     #[tool(description = "Get the active network (mainnet/testnet)")]
     async fn get_current_network(&self) -> Result<String, String> {
-        let network = self.client.get_current_network().await.map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"network": network.to_string()})).map_err(|e| e.to_string())
+        let network = self
+            .client
+            .get_current_network()
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&serde_json::json!({"network": network.to_string()}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get connected peer details")]
     async fn get_connected_peer_info(&self) -> Result<String, String> {
-        let resp = self.client.get_connected_peer_info().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_connected_peer_info()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -296,19 +347,28 @@ impl KaspaMcpServer {
 
     #[tool(description = "Get circulating and max coin supply")]
     async fn get_coin_supply(&self) -> Result<String, String> {
-        let resp = self.client.get_coin_supply().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_coin_supply()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
     #[tool(description = "Ping the connected Kaspa node")]
     async fn ping(&self) -> Result<String, String> {
         self.client.ping().await.map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"status": "ok"})).map_err(|e| e.to_string())
+        serde_json::to_string_pretty(&serde_json::json!({"status": "ok"}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get system info (CPU count, version, memory)")]
     async fn get_system_info(&self) -> Result<String, String> {
-        let resp = self.client.get_system_info().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_system_info()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -325,7 +385,9 @@ impl KaspaMcpServer {
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
-    #[tool(description = "Get node metrics (process, connection, bandwidth, consensus, storage, custom)")]
+    #[tool(
+        description = "Get node metrics (process, connection, bandwidth, consensus, storage, custom)"
+    )]
     async fn get_metrics(
         &self,
         Parameters(params): Parameters<GetMetricsParams>,
@@ -347,7 +409,11 @@ impl KaspaMcpServer {
 
     #[tool(description = "Get known peer addresses in the current network")]
     async fn get_peer_addresses(&self) -> Result<String, String> {
-        let resp = self.client.get_peer_addresses().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_peer_addresses()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -365,7 +431,11 @@ impl KaspaMcpServer {
         let tx_id = parse_hash(&params.transaction_id)?;
         let entry = self
             .client
-            .get_mempool_entry(tx_id, params.include_orphan_pool, params.filter_transaction_pool)
+            .get_mempool_entry(
+                tx_id,
+                params.include_orphan_pool,
+                params.filter_transaction_pool,
+            )
             .await
             .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&entry).map_err(|e| e.to_string())
@@ -404,14 +474,21 @@ impl KaspaMcpServer {
 
     #[tool(description = "Get the blue score of the virtual's selected parent (sink)")]
     async fn get_sink_blue_score(&self) -> Result<String, String> {
-        let score = self.client.get_sink_blue_score().await.map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"blue_score": score})).map_err(|e| e.to_string())
+        let score = self
+            .client
+            .get_sink_blue_score()
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&serde_json::json!({"blue_score": score}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get general node info (p2p ID, mempool size, server version, etc.)")]
     async fn get_node_info(&self) -> Result<String, String> {
         // Fully-qualified to disambiguate from ServerHandler::get_info
-        let resp = RpcApi::get_info(&*self.client).await.map_err(|e| e.to_string())?;
+        let resp = RpcApi::get_info(&*self.client)
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -426,7 +503,8 @@ impl KaspaMcpServer {
             .estimate_network_hashes_per_second(params.window_size, start_hash)
             .await
             .map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"hashes_per_second": hashes})).map_err(|e| e.to_string())
+        serde_json::to_string_pretty(&serde_json::json!({"hashes_per_second": hashes}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get mempool entries filtered by addresses (max 100)")]
@@ -442,7 +520,11 @@ impl KaspaMcpServer {
             .collect::<Result<_, _>>()?;
         let entries = self
             .client
-            .get_mempool_entries_by_addresses(addresses, params.include_orphan_pool, params.filter_transaction_pool)
+            .get_mempool_entries_by_addresses(
+                addresses,
+                params.include_orphan_pool,
+                params.filter_transaction_pool,
+            )
             .await
             .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&entries).map_err(|e| e.to_string())
@@ -454,7 +536,10 @@ impl KaspaMcpServer {
         Parameters(params): Parameters<GetDaaScoreTimestampEstimateParams>,
     ) -> Result<String, String> {
         if params.daa_scores.len() > MAX_DAA_SCORES {
-            return Err(format!("Too many DAA scores: {} (max {MAX_DAA_SCORES})", params.daa_scores.len()));
+            return Err(format!(
+                "Too many DAA scores: {} (max {MAX_DAA_SCORES})",
+                params.daa_scores.len()
+            ));
         }
         let timestamps = self
             .client
@@ -475,12 +560,17 @@ impl KaspaMcpServer {
             .get_utxo_return_address(txid, params.accepting_block_daa_score)
             .await
             .map_err(|e| e.to_string())?;
-        serde_json::to_string_pretty(&serde_json::json!({"return_address": address.to_string()})).map_err(|e| e.to_string())
+        serde_json::to_string_pretty(&serde_json::json!({"return_address": address.to_string()}))
+            .map_err(|e| e.to_string())
     }
 
     #[tool(description = "Get current fee estimate")]
     async fn get_fee_estimate(&self) -> Result<String, String> {
-        let resp = self.client.get_fee_estimate().await.map_err(|e| e.to_string())?;
+        let resp = self
+            .client
+            .get_fee_estimate()
+            .await
+            .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
 
@@ -700,9 +790,11 @@ mod tests {
         let schema = serde_json::to_value(schemars::schema_for!(GetBlockParams)).unwrap();
         assert!(schema_has_property(&schema, "hash"));
         assert!(schema_has_property(&schema, "include_transactions"));
-        assert!(schema_property_description(&schema, "hash")
-            .unwrap()
-            .contains("hash"));
+        assert!(
+            schema_property_description(&schema, "hash")
+                .unwrap()
+                .contains("hash")
+        );
     }
 
     #[test]
@@ -710,9 +802,11 @@ mod tests {
         let schema =
             serde_json::to_value(schemars::schema_for!(GetBalanceByAddressParams)).unwrap();
         assert!(schema_has_property(&schema, "address"));
-        assert!(schema_property_description(&schema, "address")
-            .unwrap()
-            .contains("address"));
+        assert!(
+            schema_property_description(&schema, "address")
+                .unwrap()
+                .contains("address")
+        );
     }
 
     #[test]
@@ -726,7 +820,10 @@ mod tests {
             "storage_metrics",
             "custom_metrics",
         ] {
-            assert!(schema_has_property(&schema, field), "missing field: {field}");
+            assert!(
+                schema_has_property(&schema, field),
+                "missing field: {field}"
+            );
         }
     }
 
