@@ -153,6 +153,7 @@ pub struct GetCurrentBlockColorParams {
 }
 
 const MAX_ADDRESSES: usize = 100;
+const MAX_DAA_SCORES: usize = 100;
 
 pub(crate) fn validate_address_count(count: usize) -> Result<(), String> {
     if count > MAX_ADDRESSES {
@@ -452,8 +453,8 @@ impl KaspaMcpServer {
         &self,
         Parameters(params): Parameters<GetDaaScoreTimestampEstimateParams>,
     ) -> Result<String, String> {
-        if params.daa_scores.len() > MAX_ADDRESSES {
-            return Err(format!("Too many DAA scores: {} (max {MAX_ADDRESSES})", params.daa_scores.len()));
+        if params.daa_scores.len() > MAX_DAA_SCORES {
+            return Err(format!("Too many DAA scores: {} (max {MAX_DAA_SCORES})", params.daa_scores.len()));
         }
         let timestamps = self
             .client
