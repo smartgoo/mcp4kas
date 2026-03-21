@@ -241,6 +241,9 @@ mod tests {
             "get_fee_estimate",
             "get_fee_estimate_experimental",
             "get_current_block_color",
+            "get_block_template",
+            "get_virtual_chain_from_block_v2",
+            "convert_sompi",
         ];
 
         for name in &expected {

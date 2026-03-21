@@ -2,6 +2,7 @@ use rmcp::{handler::server::wrapper::Parameters, tool, tool_router};
 use schemars::JsonSchema;
 use serde::Deserialize;
 
+use kaspa_rpc_core::RpcDataVerbosityLevel;
 use kaspa_wrpc_client::prelude::RpcApi;
 
 use crate::KaspaMcpServer;
@@ -152,6 +153,39 @@ pub struct GetCurrentBlockColorParams {
     pub hash: String,
 }
 
+#[derive(Deserialize, JsonSchema)]
+pub struct GetBlockTemplateParams {
+    #[schemars(description = "Kaspa address to receive block reward")]
+    pub pay_address: String,
+    #[schemars(
+        description = "Extra data as hex string (decoded to bytes, can be omitted for empty)"
+    )]
+    pub extra_data: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct GetVirtualChainFromBlockV2Params {
+    #[schemars(description = "Starting block hash as hex string")]
+    pub start_hash: String,
+    #[schemars(description = "Data verbosity level: 0=None, 1=Low, 2=High, 3=Full (optional)")]
+    pub data_verbosity_level: Option<i32>,
+    #[schemars(description = "Minimum confirmation count filter (optional)")]
+    pub min_confirmation_count: Option<u64>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+pub struct ConvertSompiParams {
+    #[schemars(
+        description = "Amount in sompi (smallest unit, 1 KAS = 100,000,000 sompi). Provide this OR kas, not both."
+    )]
+    pub sompi: Option<u64>,
+    #[schemars(
+        description = "Amount in KAS (decimal string, e.g. \"1.5\"). Provide this OR sompi, not both."
+    )]
+    pub kas: Option<String>,
+}
+
+const SOMPI_PER_KASPA: u64 = 100_000_000;
 const MAX_ADDRESSES: usize = 100;
 const MAX_DAA_SCORES: usize = 100;
 
@@ -168,6 +202,28 @@ pub(crate) fn parse_hash(hex: &str) -> Result<kaspa_rpc_core::RpcHash, String> {
 
 pub(crate) fn parse_address(addr: &str) -> Result<kaspa_rpc_core::RpcAddress, String> {
     kaspa_rpc_core::RpcAddress::try_from(addr).map_err(|e| format!("Invalid address: {e}"))
+}
+
+fn parse_hex_bytes(hex: &str) -> Result<Vec<u8>, String> {
+    if hex.len() % 2 != 0 {
+        return Err("Hex string must have even length".into());
+    }
+    (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).map_err(|e| format!("Invalid hex: {e}")))
+        .collect()
+}
+
+fn parse_verbosity_level(level: i32) -> Result<RpcDataVerbosityLevel, String> {
+    match level {
+        0 => Ok(RpcDataVerbosityLevel::None),
+        1 => Ok(RpcDataVerbosityLevel::Low),
+        2 => Ok(RpcDataVerbosityLevel::High),
+        3 => Ok(RpcDataVerbosityLevel::Full),
+        _ => Err(format!(
+            "Invalid verbosity level: {level} (valid: 0=None, 1=Low, 2=High, 3=Full)"
+        )),
+    }
 }
 
 #[tool_router(router = rpc_tool_router, vis = "pub")]
@@ -600,6 +656,86 @@ impl KaspaMcpServer {
             .map_err(|e| e.to_string())?;
         serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
     }
+
+    #[tool(
+        description = "Get a block template for mining. Returns a raw block to solve and submit."
+    )]
+    async fn get_block_template(
+        &self,
+        Parameters(params): Parameters<GetBlockTemplateParams>,
+    ) -> Result<String, String> {
+        let pay_address = parse_address(&params.pay_address)?;
+        let extra_data = match params.extra_data.as_deref() {
+            Some(hex) if !hex.is_empty() => parse_hex_bytes(hex)?,
+            _ => vec![],
+        };
+        let resp = self
+            .client
+            .get_block_template(pay_address, extra_data)
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
+    }
+
+    #[tool(
+        description = "Get virtual chain from a block with v2 data verbosity control and confirmation filtering"
+    )]
+    async fn get_virtual_chain_from_block_v2(
+        &self,
+        Parameters(params): Parameters<GetVirtualChainFromBlockV2Params>,
+    ) -> Result<String, String> {
+        let hash = parse_hash(&params.start_hash)?;
+        let verbosity = params
+            .data_verbosity_level
+            .map(parse_verbosity_level)
+            .transpose()?;
+        let resp = self
+            .client
+            .get_virtual_chain_from_block_v2(hash, verbosity, params.min_confirmation_count)
+            .await
+            .map_err(|e| e.to_string())?;
+        serde_json::to_string_pretty(&resp).map_err(|e| e.to_string())
+    }
+
+    #[tool(
+        description = "Convert between sompi and KAS. Provide either a sompi amount or a KAS amount. 1 KAS = 100,000,000 sompi."
+    )]
+    async fn convert_sompi(
+        &self,
+        Parameters(params): Parameters<ConvertSompiParams>,
+    ) -> Result<String, String> {
+        match (params.sompi, params.kas.as_deref()) {
+            (Some(sompi), None) => {
+                let kas_whole = sompi / SOMPI_PER_KASPA;
+                let kas_frac = sompi % SOMPI_PER_KASPA;
+                let kas_str = format!("{kas_whole}.{kas_frac:08}");
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "sompi": sompi,
+                    "kas": kas_str,
+                }))
+                .map_err(|e| e.to_string())
+            }
+            (None, Some(kas_str)) => {
+                let kas: f64 = kas_str
+                    .parse()
+                    .map_err(|_| format!("Invalid KAS amount: {kas_str}"))?;
+                if kas < 0.0 {
+                    return Err("KAS amount cannot be negative".to_string());
+                }
+                let sompi = (kas * SOMPI_PER_KASPA as f64).round() as u64;
+                let kas_whole = sompi / SOMPI_PER_KASPA;
+                let kas_frac = sompi % SOMPI_PER_KASPA;
+                let kas_canonical = format!("{kas_whole}.{kas_frac:08}");
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "sompi": sompi,
+                    "kas": kas_canonical,
+                }))
+                .map_err(|e| e.to_string())
+            }
+            (Some(_), Some(_)) => Err("Provide either 'sompi' or 'kas', not both".to_string()),
+            (None, None) => Err("Provide either 'sompi' or 'kas'".to_string()),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -836,5 +972,130 @@ mod tests {
             .unwrap_or_default();
         assert!(!required.contains(&"low_hash"));
         assert!(required.contains(&"include_blocks"));
+    }
+
+    // -- parse_hex_bytes --
+
+    #[test]
+    fn parse_hex_bytes_valid() {
+        assert_eq!(
+            parse_hex_bytes("deadbeef").unwrap(),
+            vec![0xde, 0xad, 0xbe, 0xef]
+        );
+    }
+
+    #[test]
+    fn parse_hex_bytes_empty() {
+        assert_eq!(parse_hex_bytes("").unwrap(), Vec::<u8>::new());
+    }
+
+    #[test]
+    fn parse_hex_bytes_invalid() {
+        assert!(parse_hex_bytes("zz").is_err());
+    }
+
+    #[test]
+    fn parse_hex_bytes_odd_length() {
+        let err = parse_hex_bytes("abc").unwrap_err();
+        assert!(err.contains("even length"));
+    }
+
+    // -- parse_verbosity_level --
+
+    #[test]
+    fn parse_verbosity_level_all_valid() {
+        use kaspa_rpc_core::RpcDataVerbosityLevel;
+        assert!(matches!(
+            parse_verbosity_level(0),
+            Ok(RpcDataVerbosityLevel::None)
+        ));
+        assert!(matches!(
+            parse_verbosity_level(1),
+            Ok(RpcDataVerbosityLevel::Low)
+        ));
+        assert!(matches!(
+            parse_verbosity_level(2),
+            Ok(RpcDataVerbosityLevel::High)
+        ));
+        assert!(matches!(
+            parse_verbosity_level(3),
+            Ok(RpcDataVerbosityLevel::Full)
+        ));
+    }
+
+    #[test]
+    fn parse_verbosity_level_invalid() {
+        assert!(parse_verbosity_level(4).is_err());
+        assert!(parse_verbosity_level(-1).is_err());
+    }
+
+    // -- New param deserialization --
+
+    #[test]
+    fn deserialize_get_block_template_params() {
+        let json = serde_json::json!({ "pay_address": "kaspa:abc" });
+        let params: GetBlockTemplateParams = serde_json::from_value(json).unwrap();
+        assert_eq!(params.pay_address, "kaspa:abc");
+        assert!(params.extra_data.is_none());
+    }
+
+    #[test]
+    fn deserialize_get_block_template_params_with_extra_data() {
+        let json = serde_json::json!({ "pay_address": "kaspa:abc", "extra_data": "deadbeef" });
+        let params: GetBlockTemplateParams = serde_json::from_value(json).unwrap();
+        assert_eq!(params.extra_data.as_deref(), Some("deadbeef"));
+    }
+
+    #[test]
+    fn deserialize_get_virtual_chain_v2_params() {
+        let json = serde_json::json!({ "start_hash": "abc" });
+        let params: GetVirtualChainFromBlockV2Params = serde_json::from_value(json).unwrap();
+        assert_eq!(params.start_hash, "abc");
+        assert!(params.data_verbosity_level.is_none());
+        assert!(params.min_confirmation_count.is_none());
+    }
+
+    #[test]
+    fn deserialize_get_virtual_chain_v2_params_with_options() {
+        let json = serde_json::json!({
+            "start_hash": "abc",
+            "data_verbosity_level": 2,
+            "min_confirmation_count": 10
+        });
+        let params: GetVirtualChainFromBlockV2Params = serde_json::from_value(json).unwrap();
+        assert_eq!(params.data_verbosity_level, Some(2));
+        assert_eq!(params.min_confirmation_count, Some(10));
+    }
+
+    #[test]
+    fn deserialize_convert_sompi_params_sompi() {
+        let json = serde_json::json!({ "sompi": 100000000 });
+        let params: ConvertSompiParams = serde_json::from_value(json).unwrap();
+        assert_eq!(params.sompi, Some(100_000_000));
+        assert!(params.kas.is_none());
+    }
+
+    #[test]
+    fn deserialize_convert_sompi_params_kas() {
+        let json = serde_json::json!({ "kas": "1.5" });
+        let params: ConvertSompiParams = serde_json::from_value(json).unwrap();
+        assert!(params.sompi.is_none());
+        assert_eq!(params.kas.as_deref(), Some("1.5"));
+    }
+
+    // -- New schema tests --
+
+    #[test]
+    fn schema_get_block_template_params() {
+        let schema = serde_json::to_value(schemars::schema_for!(GetBlockTemplateParams)).unwrap();
+        assert!(schema_has_property(&schema, "pay_address"));
+        assert!(schema_has_property(&schema, "extra_data"));
+    }
+
+    #[test]
+    fn schema_convert_sompi_params() {
+        let schema = serde_json::to_value(schemars::schema_for!(ConvertSompiParams)).unwrap();
+        assert!(schema_has_property(&schema, "sompi"));
+        assert!(schema_has_property(&schema, "kas"));
     }
 }
