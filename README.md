@@ -1,7 +1,7 @@
-# mcp4kas
+# mcp4kas - Kaspa MCP Server
 
 > [!CAUTION]
-> This is an EXPERIMENTAL project. It should NOT be considered SECURE for wallet operations. Use at your own risk. Do not use with wallets containing funds you cannot afford to lose.**
+> **This is an EXPERIMENTAL project. It should NOT be considered SECURE for wallet operations. Use at your own risk. Do not use with wallets containing funds you cannot afford to lose.**
 
 A Rust [MCP (Model Context Protocol)](https://modelcontextprotocol.io/) server that exposes Kaspa L1 blockchain RPC tools over stdio transport. Gives any MCP-compatible AI client (Claude Desktop, Claude Code, etc.) the ability to query the Kaspa DAG, inspect blocks and transactions, check balances, and — with the optional `wallet` feature — manage HD wallets and send transactions.
 
