@@ -128,6 +128,9 @@ These are read-only tools that query a connected Kaspa node.
 
 ### Wallet Tools (requires `--features wallet`)
 
+> [!CAUTION]
+> **This is an EXPERIMENTAL project. It should NOT be considered SECURE for wallet operations. Use at your own risk. Do not use with wallets containing funds you cannot afford to lose.**
+
 These tools require the `wallet` feature flag. Wallet files are encrypted at rest using XChaCha20-Poly1305 + Argon2.
 
 #### Wallet Lifecycle
