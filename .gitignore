@@ -1,0 +1,8 @@
+/target
+.env
+.claude/
+.cursor/
+.DS_Store
+*.swp
+*.swo
+*~
