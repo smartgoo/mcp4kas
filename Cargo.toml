@@ -24,7 +24,7 @@ kaspa-utils = { git = "https://github.com/kaspanet/rusty-kaspa.git", rev = "1011
 kaspa-addresses = { git = "https://github.com/kaspanet/rusty-kaspa.git", rev = "10116df", optional = true }
 workflow-core = { version = "0.18.0", optional = true }
 futures-util = { version = "0.3", optional = true }
-rmcp = { version = "1.2.0", features = ["server", "transport-io", "macros"] }
+rmcp = { version = "1.4.0", features = ["server", "transport-io", "macros"] }
 schemars = "1.2.1"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
